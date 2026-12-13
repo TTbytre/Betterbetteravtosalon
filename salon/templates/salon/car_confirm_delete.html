@@ -1,0 +1,13 @@
+{% extends 'salon/base.html' %}
+
+{% block content %}
+  <div style="max-width: 520px; margin: 0 auto; background: var(--bg-card); padding: 26px; border-radius: 18px; border: 1px solid var(--red);">
+    <h2>🗑️ Удалить автомобиль?</h2>
+    <p style="margin: 14px 0;">Вы уверены, что хотите удалить <strong>{{ car }}</strong>?</p>
+    <form method="post" style="display: flex; gap: 10px;">
+      {% csrf_token %}
+      <button class="btn btn-red" type="submit">Да, удалить</button>
+      <a class="btn btn-ice" href="{% url 'car_list' %}">Отмена</a>
+    </form>
+  </div>
+{% endblock %}

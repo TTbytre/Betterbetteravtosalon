@@ -1,0 +1,12 @@
+{% extends 'salon/base.html' %}
+
+{% block content %}
+  <div style="max-width: 420px; margin: 0 auto; background: var(--bg-card); padding: 26px; border-radius: 18px; border: 1px solid var(--gold);">
+    <h2 style="margin-bottom: 16px;">🎅 Вход в BetterBetterAvtosalon</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-gold" type="submit" style="margin-top: 12px; width: 100%;">Войти</button>
+    </form>
+  </div>
+{% endblock %}

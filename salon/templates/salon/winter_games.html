@@ -1,0 +1,284 @@
+{% extends 'salon/base.html' %}
+
+{% block title %}Новогодние авто-игры — BetterBetterAvtosalon{% endblock %}
+
+{% block content %}
+  <style>
+    .winter-garage-banner {
+      background: linear-gradient(120deg, rgba(239, 71, 111, 0.24), rgba(6, 214, 160, 0.22), rgba(255, 209, 102, 0.22));
+      border: 2px solid var(--gold);
+      border-radius: 20px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      background: rgba(9, 21, 38, 0.88);
+      color: #f8fafc;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--gold); color: #091526; }
+    .game-panel {
+      display: none;
+      background: var(--bg-card);
+      border: 2px solid rgba(255, 209, 102, 0.35);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .game-panel.active { display: block; }
+    .hud-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: rgba(9, 21, 38, 0.8);
+      border: 1px solid rgba(224, 247, 250, 0.2);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin: 14px 0;
+    }
+    .hud-stat { font-weight: 700; color: var(--gold); }
+    .drift-track {
+      position: relative;
+      height: 48px;
+      background: #091526;
+      border-radius: 14px;
+      margin: 16px 0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+    .drift-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 35%;
+      width: 30%;
+      background: rgba(255, 209, 102, 0.24);
+      border-left: 2px dashed var(--gold);
+      border-right: 2px dashed var(--gold);
+    }
+    .drift-car {
+      position: absolute;
+      top: 7px;
+      left: 46%;
+      font-size: 1.85rem;
+    }
+  </style>
+
+  <div class="winter-garage-banner">
+    <h2>🎄🏎️ Новогодний игровой гараж BetterBetterAvtosalon</h2>
+    <p style="color: #e2e8f0; margin-top: 6px;">
+      Выбирай зимнюю мини-игру и проверь реакцию за рулём!
+    </p>
+  </div>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="g1" type="button">1. 🏎️ Авто-слалом</button>
+    <button class="tab-btn" data-tab="g2" type="button">2. 🛠️ Пит-стоп</button>
+    <button class="tab-btn" data-tab="g3" type="button">3. 🎁 Авто-викторина</button>
+    <button class="tab-btn" data-tab="g4" type="button">4. ❄️ Ледяной дрифт</button>
+  </div>
+
+  <!-- Игра 1: Авто-слалом -->
+  <section class="game-panel active" id="g1">
+    <h3>🏎️ 1. Новогодний авто-слалом</h3>
+    <p style="color: #cbd5e1; margin-top: 6px;">Стрелки ← / → или A / D: собирай 🎁 (+15) и ⭐ (+30), избегай ☃️.</p>
+    <div class="hud-row">
+      <div class="hud-stat">Очки: <span id="slalomScore">0</span></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-green" id="slalomStart" type="button">▶ Старт / Рестарт</button>
+        <a class="btn btn-ice" href="{% url 'car_list' %}">← К каталогу</a>
+      </div>
+    </div>
+    <canvas id="slalomCanvas" width="390" height="460" style="display: block; margin: 0 auto; background: #0b1d36; border-radius: 16px; border: 2px solid var(--gold); max-width: 100%;"></canvas>
+  </section>
+
+  <!-- Игра 2: Пит-стоп -->
+  <section class="game-panel" id="g2">
+    <h3>🛠️ 2. Новогодний пит-стоп механиков</h3>
+    <p style="color: #cbd5e1; margin-top: 6px;">Нажимай «Выполнить этап!», чтобы подготовить авто к зиме на скорость!</p>
+    <div class="hud-row">
+      <div class="hud-stat">Этап: <span id="pitStep">1 / 4</span></div>
+      <div class="hud-stat">Время: <span id="pitTimer">0.00</span> сек</div>
+      <div class="hud-stat">Рекорд: <span id="pitBest">-</span></div>
+    </div>
+    <p style="font-size: 1.05rem; margin-bottom: 14px;">Задача: <strong id="pitTask">Переобуть на зимнюю резину</strong></p>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button class="btn btn-gold" id="pitActionBtn" type="button">🔧 Выполнить этап!</button>
+      <button class="btn btn-ice" id="pitResetBtn" type="button">↺ Сброс</button>
+    </div>
+  </section>
+
+  <!-- Игра 3: Викторина -->
+  <section class="game-panel" id="g3">
+    <h3>🎁 3. Новогодняя авто-викторина</h3>
+    <p id="quizQuestion" style="margin: 12px 0; font-size: 1.05rem; font-weight: 700;"></p>
+    <div id="quizOptions" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
+    <p id="quizResult" style="margin-top: 14px; color: var(--gold); font-weight: 700;"></p>
+  </section>
+
+  <!-- Игра 4: Ледяной дрифт -->
+  <section class="game-panel" id="g4">
+    <h3>❄️ 4. Удержи дрифт на льду</h3>
+    <p style="color: #cbd5e1; margin-top: 6px;">Удерживай машину в золотой зоне, подруливая влево и вправо!</p>
+    <div class="hud-row">
+      <div class="hud-stat">Очки дрифта: <span id="driftScore">0</span></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button class="btn btn-green" id="driftStartBtn" type="button">▶ Старт дрифта</button>
+        <button class="btn btn-gold" id="driftLeftBtn" type="button">← Влево</button>
+        <button class="btn btn-gold" id="driftRightBtn" type="button">Вправо →</button>
+      </div>
+    </div>
+    <div class="drift-track">
+      <div class="drift-zone"></div>
+      <div class="drift-car" id="driftCar">🚗</div>
+    </div>
+  </section>
+
+  <script>
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.game-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Игра 1: Авто-слалом
+    const sCanvas = document.getElementById('slalomCanvas');
+    const sCtx = sCanvas.getContext('2d');
+    const sScoreEl = document.getElementById('slalomScore');
+    const sLanes = [65, 195, 325];
+    let sLane = 1, sScore = 0, sItems = [], sRunning = false, sTick = 0, sRaf = null;
+
+    function startSlalom() {
+      sLane = 1; sScore = 0; sItems = []; sTick = 0; sRunning = true;
+      sScoreEl.textContent = '0';
+      if (sRaf) cancelAnimationFrame(sRaf);
+      runSlalom();
+    }
+    function runSlalom() {
+      if (!sRunning) return;
+      sTick++;
+      if (sTick % 32 === 0) {
+        const r = Math.random();
+        sItems.push({ lane: Math.floor(Math.random() * 3), y: -25, type: r > 0.72 ? 'star' : (r > 0.38 ? 'gift' : 'snow') });
+      }
+      sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+      sCtx.font = '34px sans-serif';
+      sCtx.textAlign = 'center';
+      for (let i = sItems.length - 1; i >= 0; i--) {
+        const it = sItems[i];
+        it.y += 4.5;
+        sCtx.fillText(it.type === 'gift' ? '🎁' : (it.type === 'star' ? '⭐' : '☃️'), sLanes[it.lane], it.y);
+        if (it.y > sCanvas.height - 85 && it.y < sCanvas.height - 35 && it.lane === sLane) {
+          if (it.type === 'gift') { sScore += 15; sItems.splice(i, 1); continue; }
+          if (it.type === 'star') { sScore += 30; sItems.splice(i, 1); continue; }
+          sRunning = false;
+          sCtx.fillStyle = '#ffd166';
+          sCtx.font = 'bold 20px sans-serif';
+          sCtx.fillText('🎄 Столкновение! Очки: ' + sScore, sCanvas.width / 2, sCanvas.height / 2);
+          return;
+        }
+        if (it.y > sCanvas.height + 30) sItems.splice(i, 1);
+      }
+      sScoreEl.textContent = String(sScore);
+      sCtx.font = '38px sans-serif';
+      sCtx.fillText('🏎️', sLanes[sLane], sCanvas.height - 55);
+      sRaf = requestAnimationFrame(runSlalom);
+    }
+    document.getElementById('slalomStart').addEventListener('click', startSlalom);
+    window.addEventListener('keydown', (e) => {
+      if (!sRunning) return;
+      if (e.key === 'ArrowLeft' || ['a', 'ф'].includes(e.key.toLowerCase())) sLane = Math.max(0, sLane - 1);
+      if (e.key === 'ArrowRight' || ['d', 'в'].includes(e.key.toLowerCase())) sLane = Math.min(2, sLane + 1);
+    });
+
+    // Игра 2: Пит-стоп
+    const pitSteps = ['Переобуть на зимнюю резину', 'Залить незамерзайку -40°C', 'Повесить гирлянду', 'Прогреть двигатель'];
+    let pitIdx = 0, pitStart = null, pitInterval = null, pitBestVal = null;
+    function pitStepAction() {
+      if (!pitStart) {
+        pitStart = performance.now();
+        pitInterval = setInterval(() => {
+          document.getElementById('pitTimer').textContent = ((performance.now() - pitStart) / 1000).toFixed(2);
+        }, 50);
+      }
+      pitIdx++;
+      if (pitIdx >= pitSteps.length) {
+        clearInterval(pitInterval);
+        const totalSec = Number(((performance.now() - pitStart) / 1000).toFixed(2));
+        document.getElementById('pitTimer').textContent = totalSec.toFixed(2);
+        if (pitBestVal === null || totalSec < pitBestVal) {
+          pitBestVal = totalSec;
+          document.getElementById('pitBest').textContent = pitBestVal.toFixed(2) + ' сек';
+        }
+        document.getElementById('pitStep').textContent = '4 / 4';
+        document.getElementById('pitTask').textContent = '🎄 Готово! Авто готово к Новому году!';
+        pitStart = null; pitIdx = 0;
+        return;
+      }
+      document.getElementById('pitStep').textContent = (pitIdx + 1) + ' / 4';
+      document.getElementById('pitTask').textContent = pitSteps[pitIdx];
+    }
+    document.getElementById('pitActionBtn').addEventListener('click', pitStepAction);
+    document.getElementById('pitResetBtn').addEventListener('click', () => {
+      clearInterval(pitInterval); pitStart = null; pitIdx = 0;
+      document.getElementById('pitStep').textContent = '1 / 4';
+      document.getElementById('pitTask').textContent = pitSteps[0];
+      document.getElementById('pitTimer').textContent = '0.00';
+    });
+
+    // Игра 3: Викторина
+    const qData = [
+      { q: 'Что входит в новогодний подарок BetterBetterAvtosalon?', opts: ['Зимняя резина + ёлочка', 'Парашют', 'Летние сланцы'], ok: 0 },
+      { q: 'Кто может добавлять и удалять машины в каталоге?', opts: ['Любой гость', 'Только администратор', 'Любой пользователь'], ok: 1 },
+      { q: 'Что помогает на скользкой зимней дороге?', opts: ['Зимняя резина и полный привод', 'Летние шины', 'Пустой бак'], ok: 0 }
+    ];
+    let qIdx = 0;
+    function renderQuiz() {
+      const item = qData[qIdx % qData.length];
+      document.getElementById('quizQuestion').textContent = item.q;
+      const box = document.getElementById('quizOptions');
+      box.innerHTML = '';
+      item.opts.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'btn btn-ice';
+        b.type = 'button';
+        b.textContent = opt;
+        b.onclick = () => {
+          document.getElementById('quizResult').textContent = idx === item.ok ? '🎄 Верно!' : '❄️ Попробуй следующий вопрос.';
+          qIdx++; setTimeout(renderQuiz, 900);
+        };
+        box.appendChild(b);
+      });
+    }
+    renderQuiz();
+
+    // Игра 4: Ледяной дрифт
+    let dPos = 46, dVel = 0, dScore = 0, dTimer = null;
+    document.getElementById('driftStartBtn').addEventListener('click', () => {
+      dPos = 46; dVel = 0.7; dScore = 0;
+      document.getElementById('driftScore').textContent = '0';
+      if (dTimer) clearInterval(dTimer);
+      dTimer = setInterval(() => {
+        dPos += dVel;
+        if (dPos < 2) { dPos = 2; dVel = Math.abs(dVel); }
+        if (dPos > 90) { dPos = 90; dVel = -Math.abs(dVel); }
+        document.getElementById('driftCar').style.left = dPos + '%';
+        if (dPos >= 34 && dPos <= 62) {
+          dScore += 5;
+          document.getElementById('driftScore').textContent = String(dScore);
+        }
+      }, 60);
+    });
+    document.getElementById('driftLeftBtn').addEventListener('click', () => { dVel = Math.max(-2.2, dVel - 0.9); });
+    document.getElementById('driftRightBtn').addEventListener('click', () => { dVel = Math.min(2.2, dVel + 0.9); });
+  </script>
+{% endblock %}
